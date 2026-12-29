@@ -97,7 +97,17 @@ Este projeto só foi testado em uma `IK316Q-EMCP_V4.1`. Os programas recusam pla
 
 **Sua TV Box foi recusada?** Abra uma **Issue** com o texto impresso na placa, o tamanho da memória e a mensagem de erro. **Não envie o backup nem partes dele:** ele contém seus dados pessoais e pode conter vírus. Um modelo novo só entra na lista depois que alguém testar nele.
 
-**Apagou a memória e não tem backup?** Este guia não resolve: os drivers saem do backup da sua própria placa e não são distribuídos aqui.
+## Perdi os drivers e não tenho backup
+
+**Se você tem o backup de fábrica, não use esta parte:** siga o passo a passo normal.
+
+Para quem modificou uma `IK316Q-EMCP_V4.1` e perdeu os drivers, há uma cópia dos drivers da placa testada, em um ramo separado: [`drivers`](https://github.com/FranciscoT963/tvbox-ik316q-android-limpo/tree/drivers).
+
+1. Faça os passos 1, 2 e 3 do passo a passo. O backup, mesmo do sistema estragado, é obrigatório.
+2. No lugar do `3-MONTAR.bat`, abra **`RECUPERAR-DRIVERS.bat`**. Ele baixa os drivers e monta o sistema no PC.
+3. Continue no `4-GRAVAR.bat`.
+
+> **Nunca testado em uma placa**, só no PC. Ele exige que a tabela de partições e o `boot` ainda sejam os de fábrica, e para se não forem. Se você apagou a memória inteira, ele não resolve.
 
 ## Para quem quer entender
 
@@ -112,4 +122,4 @@ Este projeto só foi testado em uma `IK316Q-EMCP_V4.1`. Os programas recusam pla
 - [linux-sunxi/sunxi-tools](https://github.com/linux-sunxi/sunxi-tools): comunicação FEL (commit `2549daa`)
 - LineageOS, TrebleDroid/phhusson e [libusb](https://libusb.info/) (LGPL-2.1, incluída nos programas de `bin/`)
 
-Os programas e o guia foram feitos com ajuda do Claude, da Anthropic. Este projeto não distribui firmware nem amostras do vírus. Código sob a [GPL-2.0](LICENSE).
+Os programas e o guia foram feitos com ajuda do Claude, da Anthropic. Este projeto não distribui o sistema de fábrica nem amostras do vírus. Código sob a [GPL-2.0](LICENSE). Os drivers do ramo `drivers` **não** estão sob essa licença: pertencem à Allwinner e aos demais fabricantes.

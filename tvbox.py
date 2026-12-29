@@ -1,6 +1,6 @@
 """Android 11 TV limpo na TV Box IK316Q-EMCP_V4.1. Use os atalhos numerados (.bat) ou:
 
-    python tvbox.py preparar | backup | montar | gravar | voltar
+    python tvbox.py preparar | backup | montar | gravar | voltar | recuperar
 """
 import hashlib, lzma, os, re, shutil, struct, subprocess, sys, time, urllib.request, zlib
 
@@ -13,6 +13,15 @@ URL = ("https://github.com/soyjoao/redone-ro01-androidtv11/releases/download/v1.
        "redone-ro01-los18.1-atv-vanilla-super_sparse.img.xz")
 SHA_XZ = "ee7c38b1c85ab7d869a0b71ff814b485caae13bbcd0f8355efad142a954c07cd"
 SHA_SPARSE = "70cf195a44184e3786727376dcbf7cbd9951a05452c44b8593100f1707448a98"
+
+# Pacote para quem perdeu os drivers e nao tem backup: ramo "drivers" deste repositorio.
+URL_KIT = "https://github.com/FranciscoT963/tvbox-ik316q-android-limpo/raw/drivers/"
+KIT = {  # arquivo: (sha256 compactado, sha256 aberto)
+    "vendor.img": ("0d5ee97d553af442b1598aea1dd0a406d48251de9b1389cde396e9422e3c4af6",
+                   "0582c765bb630fd5a28d34cc8e5e7224285171128b29c55a07ab9968a534cbf8"),
+    "mapa-super.img": ("58f089da0369c41b47b44b787ea7e0f065a6a2bdd56372175d19070dff30cdd7",
+                       "431b118289639761c0d29d8c38d06852e46a622d7cbf5192cdd199d3b0c1ef3a")}
+SHA_BOOT = "57a6791cc1f980433755bc78bb2b7270a9c388f27e23d7b1a7a95f2e40cc1d3d"   # os drivers so servem para este kernel
 
 SETOR, BLOCO, MiB = 512, 131072, 1048576
 TOTAL = 14942208                          # setores do eMCP de 8 GB desta placa
@@ -100,14 +109,18 @@ def logicas(f, base):
     return r
 
 
-def confere_placa(f):
-    """Recusa qualquer backup cujo mapa nao seja o da placa testada."""
+def confere_mapa(f):
     f.seek(0, 2)
     if f.tell() != TOTAL * SETOR: raise Erro("O backup nao tem o tamanho esperado (7.650.410.496 bytes).")
     g = gpt(f)
     if g.get("super") != (SUPER, FIM - SUPER) or g.get("UDISK", (0,))[0] != UDISK:
         raise Erro("O mapa de particoes e diferente do da placa testada. PARE: este guia nao serve para a sua.")
-    l = logicas(f, SUPER)
+    return g
+
+
+def confere_placa(f):
+    """Recusa qualquer backup cujo mapa ou drivers nao sejam os da placa testada."""
+    confere_mapa(f); l = logicas(f, SUPER)
     if set(l) != {"system", "vendor", "product"}: raise Erro(f"Particoes logicas inesperadas: {sorted(l)}")
     ini, n = l["vendor"]; f.seek((SUPER + ini) * SETOR); v = f.read(n * SETOR)
     for x in (b"ro.board.platform=cupid", b"ro.vndk.version=29", b"ro.zygote=zygote32"):
@@ -185,8 +198,26 @@ def descompacta(xz, saida):
     if H.hexdigest() != SHA_SPARSE: raise Erro("O Android descompactado nao confere.")
 
 
-def montar():
-    print("Passo 3: juntar o Android novo com os drivers do SEU backup (so no PC)\n")
+def baixa_kit():
+    for nome, (h_xz, h) in KIT.items():
+        if os.path.exists(D(nome)) and sha(D(nome)) == h: continue
+        xz = D(nome + ".xz")
+        if not (os.path.exists(xz) and sha(xz) == h_xz):
+            print("Baixando", URL_KIT + nome + ".xz")
+            try: urllib.request.urlretrieve(URL_KIT + nome + ".xz", xz)
+            except OSError as e: raise Erro(f"Nao consegui baixar ({e}). Baixe {nome}.xz do ramo 'drivers' e ponha em {DADOS}.")
+            if sha(xz) != h_xz: raise Erro(f"{nome}.xz nao confere com o hash esperado. Nao use.")
+        with lzma.open(xz) as a, open(D(nome), "wb") as b: shutil.copyfileobj(a, b, 8 * MiB)
+        if sha(D(nome)) != h: raise Erro(f"{nome} nao confere com o hash esperado. Nao use.")
+
+
+def recuperar():
+    print("Recuperar os drivers com o pacote de outra placa (NAO TESTADO em uma placa)\n")
+    montar(kit=True)
+
+
+def montar(kit=False):
+    if not kit: print("Passo 3: juntar o Android novo com os drivers do SEU backup (so no PC)\n")
     if not os.path.exists(D("emmc.sha256")): raise Erro("Faca o backup primeiro (2-BACKUP.bat).")
     if not os.path.exists(D("android11.img.xz")): raise Erro("Rode primeiro 1-PREPARAR.bat.")
     if sha(D("emmc.img"), "Conferindo o backup") != open(D("emmc.sha256")).read().split()[0]: raise Erro("O backup mudou desde que foi feito.")
@@ -194,12 +225,24 @@ def montar():
         if os.path.exists(D(n)): os.remove(D(n))
     espaco(7)
     with open(D("emmc.img"), "rb") as src:
-        antigo = confere_placa(src); print("Mapa e drivers iguais aos da placa testada.")
+        if kit:
+            g = confere_mapa(src); a, n = g.get("boot", (0, 0)); src.seek(a * SETOR)
+            if hashlib.sha256(src.read(n * SETOR)).hexdigest() != SHA_BOOT:
+                raise Erro("O boot da sua placa nao e o de fabrica testado, e os drivers so servem para ele. PARE.")
+            baixa_kit()
+            with open(D("mapa-super.img"), "rb") as m: antigo = logicas(m, 0)
+            print("Particoes e boot iguais aos da placa testada.")
+        else:
+            antigo = confere_placa(src); print("Mapa e drivers iguais aos da placa testada.")
         print("Descompactando o Android..."); descompacta(D("android11.img.xz"), D("super.img"))
         with open(D("super.img"), "rb") as nv, open(D("alvo.img"), "w+b") as alvo, open(D("volta.img"), "wb") as volta:
             novo = logicas(nv, 0); src.seek(0)
             r = FIM * SETOR
             while r: b = src.read(min(r, 8 * MiB)); alvo.write(b); volta.write(b); r -= len(b)
+            if kit:
+                for nome, para in (("mapa-super.img", 0), ("vendor.img", antigo["vendor"][0])):
+                    alvo.seek((SUPER + para) * SETOR)
+                    with open(D(nome), "rb") as x: shutil.copyfileobj(x, alvo, 8 * MiB)
             for k in ("system", "product"):
                 (de, n), (para, cabe) = novo[k], antigo[k]
                 if n > cabe: raise Erro(f"{k} nao cabe na sua placa.")
@@ -210,7 +253,8 @@ def montar():
             if L[0] * 256 < SUPER // 256 * 256: raise Erro("Erro interno: a lista atinge o carregador.")
             a, n = antigo["vendor"]
             alvo.seek((SUPER + a) * SETOR); src.seek((SUPER + a) * SETOR)
-            if alvo.read(n * SETOR) != src.read(n * SETOR): raise Erro("Erro interno: os drivers mudaram.")
+            v = hashlib.sha256(alvo.read(n * SETOR)).hexdigest()
+            if v != (KIT["vendor.img"][1] if kit else hashlib.sha256(src.read(n * SETOR)).hexdigest()): raise Erro("Erro interno: os drivers mudaram.")
     os.remove(D("super.img"))
     L += [UDISK // 256 + i for i in range(32)]      # zera o inicio dos dados; o Android formata ao iniciar
     with open(D("blocos.txt"), "w") as f: f.write("\n".join(map(str, L)))
@@ -256,7 +300,7 @@ def voltar():
 
 
 if __name__ == "__main__":
-    passos = {f.__name__: f for f in (preparar, backup, montar, gravar, voltar)}
+    passos = {f.__name__: f for f in (preparar, backup, montar, gravar, voltar, recuperar)}
     if len(sys.argv) != 2 or sys.argv[1] not in passos: raise SystemExit(__doc__)
     os.makedirs(DADOS, exist_ok=True)
     try: passos[sys.argv[1]]()
