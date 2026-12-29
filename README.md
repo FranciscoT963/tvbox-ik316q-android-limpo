@@ -99,15 +99,18 @@ Este projeto só foi testado em uma `IK316Q-EMCP_V4.1`. Os programas recusam pla
 
 ## Perdi os drivers e não tenho backup
 
-**Se você tem o backup de fábrica, não use esta parte:** siga o passo a passo normal.
+Os drivers pertencem à Allwinner e aos demais fabricantes, por isso **não são distribuídos aqui**. Não encontramos uma página oficial com os desta placa. O que você pode fazer:
 
-Para quem modificou uma `IK316Q-EMCP_V4.1` e perdeu os drivers, há uma cópia dos drivers da placa testada, em um ramo separado: [`drivers`](https://github.com/FranciscoT963/tvbox-ik316q-android-limpo/tree/drivers).
+1. **Procure um backup antigo.** Se tiver o de fábrica, siga o passo a passo normal com ele.
+2. **Peça o firmware ao vendedor ou à marca** da TV Box, informando o texto impresso na placa.
+3. **Use o backup de outra placa igual**, sua ou de alguém de confiança:
+   1. Faça os passos 1, 2 e 3 do passo a passo na placa com problema. O backup dela é obrigatório, mesmo estragado.
+   2. Copie o backup de fábrica da outra placa para a pasta `dados`, com o nome `outra-placa.img`.
+   3. No lugar do `3-MONTAR.bat`, abra **`RECUPERAR-DRIVERS.bat`** e depois continue no `4-GRAVAR.bat`.
 
-1. Faça os passos 1, 2 e 3 do passo a passo. O backup, mesmo do sistema estragado, é obrigatório.
-2. No lugar do `3-MONTAR.bat`, abra **`RECUPERAR-DRIVERS.bat`**. Ele baixa os drivers e monta o sistema no PC.
-3. Continue no `4-GRAVAR.bat`.
+> A opção 3 **nunca foi testada em uma placa**, só no PC. Ela exige que a tabela de partições e o `boot` das duas placas sejam iguais, e para se não forem. Se você apagou a memória inteira, ela não resolve.
 
-> **Nunca testado em uma placa**, só no PC. Ele exige que a tabela de partições e o `boot` ainda sejam os de fábrica, e para se não forem. Se você apagou a memória inteira, ele não resolve.
+**Cuidado:** um backup completo contém os dados pessoais do dono e pode conter vírus. Não o publique nem o peça em Issues. Firmwares de fóruns e sites de terceiros não são oficiais, e não verificamos nenhum deles.
 
 ## Para quem quer entender
 
@@ -122,4 +125,4 @@ Para quem modificou uma `IK316Q-EMCP_V4.1` e perdeu os drivers, há uma cópia d
 - [linux-sunxi/sunxi-tools](https://github.com/linux-sunxi/sunxi-tools): comunicação FEL (commit `2549daa`)
 - LineageOS, TrebleDroid/phhusson e [libusb](https://libusb.info/) (LGPL-2.1, incluída nos programas de `bin/`)
 
-Os programas e o guia foram feitos com ajuda do Claude, da Anthropic. Este projeto não distribui o sistema de fábrica nem amostras do vírus. Código sob a [GPL-2.0](LICENSE). Os drivers do ramo `drivers` **não** estão sob essa licença: pertencem à Allwinner e aos demais fabricantes.
+Os programas e o guia foram feitos com ajuda do Claude, da Anthropic. Este projeto não distribui o sistema de fábrica, os drivers nem amostras do vírus. Código sob a [GPL-2.0](LICENSE).
