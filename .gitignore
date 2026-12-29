@@ -1,0 +1,8 @@
+# NUNCA publique o backup: ele contem dados pessoais e o virus de fabrica
+dados/
+*.img
+*.xz
+*.log
+__pycache__/
+extcsd.bin
+PARAR
