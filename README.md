@@ -36,7 +36,7 @@ O sistema **não tem Play Store**; os aplicativos entram por APK.
 - PC com Windows 10 ou 11 de 64 bits e **cerca de 25 GB livres**
 - [Python 3.9 ou mais novo](https://www.python.org/downloads/) (marque **Add python.exe to PATH** ao instalar)
 - [Zadig](https://zadig.akeo.ie/), para o driver USB
-- Cabo USB para ligar a porta OTG da placa ao PC
+- Cabo USB-A Macho para USB-A Macho 2.0 para ligar a porta OTG da placa ao PC
 - Um palito, para o botão no fundo da entrada AV (áudio)
 
 ## Passo a passo
